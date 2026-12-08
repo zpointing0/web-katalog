@@ -1,0 +1,23 @@
+{
+  "id": "/",
+  "name": "Atelier Katalog",
+  "short_name": "Atelier",
+  "description": "Katalog produk terkurasi dengan tampilan simpel dan elegan, terhubung langsung dengan Google Sheets dan pemesanan WhatsApp.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "portrait",
+  "background_color": "#FAF9F6",
+  "theme_color": "#FAF9F6",
+  "lang": "id",
+  "dir": "ltr",
+  "categories": [
+    "shopping",
+    "lifestyle"
+  ],
+  "prefer_related_applications": false
+}
