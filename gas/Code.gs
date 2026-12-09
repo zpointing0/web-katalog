@@ -133,10 +133,19 @@ function recordOrderToSheet_(payload) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   ensureCatalogReady_(ss);
 
+  // Anti-spam per nomor WA (maks 10 pesanan / 5 menit)
+  var rlCache = CacheService.getScriptCache();
+  var rlKey = 'ord_rl_' + String(buyerWa || '').replace(/\D/g, '').slice(-14);
+  var rlCount = Number(rlCache.get(rlKey) || '0') || 0;
+  if (rlCount >= 10) {
+    return { ok: false, error: 'Terlalu banyak percobaan pesanan. Tunggu 5 menit lalu coba lagi.' };
+  }
+  rlCache.put(rlKey, String(rlCount + 1), 300);
+
   var lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
-    // Hitung ulang total harga dari data asli Google Sheet agar kebal manipulasi harga browser
+    // Hitung ulang total harga HANYA dari data asli Google Sheet (tolak ID produk tidak sah)
     var prodSheet = ss.getSheetByName(KATALOG_TABS.PRODUK);
     var prodRows = prodSheet.getLastRow() > 1
       ? prodSheet.getRange(2, 1, prodSheet.getLastRow() - 1, 10).getDisplayValues()
@@ -154,17 +163,26 @@ function recordOrderToSheet_(payload) {
 
     var totalServer = 0;
     var lines = [];
+    var invalidFound = false;
     items.forEach(function (it) {
       var pid = String((it && it.id) || '').trim();
       var qty = Math.max(1, Math.min(999, Number(it && it.qty) || 1));
-      var varTxt = String((it && it.varian) || '').trim();
+      var varTxt = String((it && it.varian) || '').trim().slice(0, 80);
       var ref = priceMap[pid];
-      var unitPrice = ref ? ref.harga : Math.max(0, Number(it && it.harga) || 0);
-      var nama = ref ? ref.nama : String((it && it.nama) || 'Produk').trim();
+      if (!ref) {
+        invalidFound = true;
+        return;
+      }
+      var unitPrice = ref.harga;
+      var nama = ref.nama;
       var sub = unitPrice * qty;
       totalServer += sub;
       lines.push(nama + (varTxt ? (' [' + varTxt + ']') : '') + ' x' + qty + ' = Rp ' + sub);
     });
+
+    if (invalidFound || lines.length === 0) {
+      return { ok: false, error: 'Ada produk yang tidak terdaftar di katalog resmi.' };
+    }
 
     var ordSheet = ss.getSheetByName(KATALOG_TABS.PESANAN);
     var orderCode = generateOrderCode_(ordSheet);

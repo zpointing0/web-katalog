@@ -1,9 +1,35 @@
 const DEFAULT_GAS_API_URL =
   'https://script.google.com/macros/s/AKfycbyKZroekX8HmmgIv8JZ9doqA3JJViFVethRgLuDOVHczTU0BxLhmlGxxdzFtdGGVkvj/exec';
 
+const RL_WINDOW_MS = 5 * 60 * 1000;
+const RL_MAX_REQ = 6;
+const ipBuckets = new Map();
+
+function checkRateLimit(req) {
+  const fwd = String((req.headers && req.headers['x-forwarded-for']) || '').split(',')[0].trim();
+  const ip = fwd || (req.socket && req.socket.remoteAddress) || 'unknown';
+  const now = Date.now();
+  const list = (ipBuckets.get(ip) || []).filter((ts) => now - ts < RL_WINDOW_MS);
+  if (list.length >= RL_MAX_REQ) {
+    ipBuckets.set(ip, list);
+    return false;
+  }
+  list.push(now);
+  ipBuckets.set(ip, list);
+  if (ipBuckets.size > 500) {
+    for (const [k, v] of ipBuckets.entries()) {
+      if (!v.length || now - v[v.length - 1] >= RL_WINDOW_MS) ipBuckets.delete(k);
+    }
+  }
+  return true;
+}
+
 module.exports = async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ ok: false, error: 'Method tidak didukung' });
+  }
+  if (!checkRateLimit(req)) {
+    return res.status(429).json({ ok: false, error: 'Terlalu banyak permintaan pesanan. Coba lagi dalam beberapa menit.' });
   }
 
   let body = req.body;
@@ -45,11 +71,9 @@ module.exports = async function handler(req, res) {
         waPembeli: waPembeli,
         alamat: alamat,
         items: items.map((it) => ({
-          id: String(it.id || ''),
-          nama: String(it.nama || ''),
-          varian: String(it.varian || ''),
-          qty: Math.max(1, Math.min(999, Number(it.qty) || 1)),
-          harga: Math.max(0, Number(it.harga) || 0)
+          id: String(it.id || '').trim().slice(0, 64),
+          varian: String(it.varian || '').trim().slice(0, 80),
+          qty: Math.max(1, Math.min(999, Number(it.qty) || 1))
         }))
       })
     });
