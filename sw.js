@@ -1,5 +1,5 @@
 /* Service Worker - Atelier Katalog (PWA Offline Shell + API Network Bypass) */
-const CACHE_NAME = 'atelier-katalog-shell-v2';
+const CACHE_NAME = 'atelier-katalog-shell-v3';
 const APP_SHELL = [
   '/',
   '/index.html',
