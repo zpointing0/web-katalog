@@ -937,3 +937,92 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .detail-body { padding: 20px 18px 24px; }
   .cart-drawer { max-width: 100%; }
 }
+
+/* APP BOOT LOADING SCREEN */
+.boot-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+  padding: 24px;
+  transition: opacity 0.35s ease, visibility 0.35s ease;
+}
+
+.boot-loader.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.boot-loader-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  width: 100%;
+  max-width: 240px;
+}
+
+.boot-logo-wrap {
+  width: 84px;
+  height: 84px;
+  border-radius: 22px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 18px;
+  overflow: hidden;
+}
+
+.boot-logo {
+  width: 68px;
+  height: 68px;
+  object-fit: contain;
+  display: block;
+}
+
+.boot-title {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+
+.boot-sub {
+  font-size: 13px;
+  color: var(--ink-subtle);
+  margin-bottom: 18px;
+}
+
+.boot-track {
+  position: relative;
+  width: 148px;
+  height: 3px;
+  border-radius: 9999px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.boot-bar {
+  position: absolute;
+  top: 0;
+  left: -45%;
+  width: 45%;
+  height: 100%;
+  border-radius: 9999px;
+  background: var(--accent);
+  animation: bootSlide 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes bootSlide {
+  0% { left: -45%; }
+  100% { left: 105%; }
+}

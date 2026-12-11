@@ -385,6 +385,7 @@
           var cached = JSON.parse(cachedRaw);
           if (cached && cached.payload && Date.now() - Number(cached.savedAt || 0) < CACHE_TTL_MS) {
             applyPayload(cached.payload);
+            if (typeof window.__hideBootLoader === 'function') window.__hideBootLoader();
           }
         }
       } catch (_) {}
@@ -412,6 +413,7 @@
       })
       .finally(function () {
         refreshBtn.classList.remove('spinning');
+        if (typeof window.__hideBootLoader === 'function') window.__hideBootLoader();
       });
   }
 
@@ -626,6 +628,22 @@
       });
   });
 
+  function applyInitialQueryFromUrl() {
+    try {
+      var params = new URLSearchParams(window.location.search || '');
+      var rawQ = params.get('q') || params.get('text') || '';
+      if (!rawQ) return;
+      var cleaned = String(rawQ).replace(/^web\+zkatalog:\/?\/?/i, '').trim();
+      if (!cleaned) return;
+      STATE.query = cleaned;
+      var dInp = document.getElementById('searchInputDesktop');
+      var mInp = document.getElementById('searchInputMobile');
+      if (dInp) dInp.value = cleaned;
+      if (mInp) mInp.value = cleaned;
+    } catch (_) {}
+  }
+
+  applyInitialQueryFromUrl();
   renderCart();
   fetchCatalog(false);
 })();

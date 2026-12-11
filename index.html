@@ -20,8 +20,22 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
+  <style>
+    .boot-loader{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:#FAF9F6;transition:opacity .35s ease,visibility .35s ease}
+    .boot-loader.is-hidden{opacity:0;visibility:hidden;pointer-events:none}
+  </style>
 </head>
 <body>
+  <div id="appBootLoader" class="boot-loader" role="status" aria-live="polite" aria-label="Memuat katalog">
+    <div class="boot-loader-inner">
+      <div class="boot-logo-wrap">
+        <img src="/konsep-3-geometris-a.png" alt="Atelier Katalog" width="76" height="76" class="boot-logo" />
+      </div>
+      <div class="boot-title">Atelier Katalog</div>
+      <div class="boot-sub">Menyiapkan koleksi terbaru...</div>
+      <div class="boot-track" aria-hidden="true"><span class="boot-bar"></span></div>
+    </div>
+  </div>
   <div id="promoBar" class="promo-bar">
     <div class="container promo-inner">
       <span id="promoText">Memuat info toko terbaru...</span>
@@ -257,6 +271,27 @@
 
   <div id="toastEl" class="toast hidden" role="status" aria-live="polite"></div>
 
+  <script>
+    (function () {
+      var bootStartedAt = Date.now();
+      var dismissed = false;
+      window.__hideBootLoader = function () {
+        if (dismissed) return;
+        dismissed = true;
+        var el = document.getElementById('appBootLoader');
+        if (!el) return;
+        var elapsed = Date.now() - bootStartedAt;
+        var wait = Math.max(0, 320 - elapsed);
+        setTimeout(function () {
+          el.classList.add('is-hidden');
+          setTimeout(function () {
+            if (el && el.parentNode) el.parentNode.removeChild(el);
+          }, 420);
+        }, wait);
+      };
+      setTimeout(function () { window.__hideBootLoader(); }, 2500);
+    })();
+  </script>
   <script src="app.js"></script>
   <script>
     if ('serviceWorker' in navigator) {

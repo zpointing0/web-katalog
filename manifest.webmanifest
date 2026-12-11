@@ -8,6 +8,7 @@
   "display": "standalone",
   "display_override": [
     "standalone",
+    "window-controls-overlay",
     "minimal-ui"
   ],
   "orientation": "portrait",
@@ -21,12 +22,31 @@
   ],
   "prefer_related_applications": false,
   "related_applications": [],
+  "scope_extensions": [
+    {
+      "origin": "https://web-katalog-black.vercel.app"
+    }
+  ],
   "launch_handler": {
     "client_mode": "focus-existing"
   },
   "edge_side_panel": {
     "preferred_width": 400
   },
+  "share_target": {
+    "action": "/",
+    "method": "GET",
+    "params": {
+      "title": "q",
+      "text": "text"
+    }
+  },
+  "protocol_handlers": [
+    {
+      "protocol": "web+zkatalog",
+      "url": "/?q=%s"
+    }
+  ],
   "icons": [
     {
       "src": "/pwa/icon-192.png",

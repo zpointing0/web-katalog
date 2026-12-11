@@ -1,11 +1,12 @@
-/* Service Worker - Atelier Katalog (PWA Offline Shell + API Network Bypass) */
-const CACHE_NAME = 'atelier-katalog-shell-v3';
+/* Service Worker - Atelier Katalog (PWA Offline Shell + API/AssetLinks Bypass + Sync/Push Ready) */
+const CACHE_NAME = 'atelier-katalog-shell-v4';
 const APP_SHELL = [
   '/',
   '/index.html',
   '/styles.css',
   '/app.js',
-  '/manifest.webmanifest'
+  '/manifest.webmanifest',
+  '/konsep-3-geometris-a.png'
 ];
 
 const OFFLINE_FALLBACK_HTML =
@@ -56,8 +57,8 @@ self.addEventListener('fetch', function (event) {
   var url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Jangan pernah cache endpoint API agar stok, harga & pesanan selalu real-time
-  if (url.pathname.indexOf('/api/') === 0) return;
+  // Jangan pernah cache endpoint API dan Digital Asset Links (.well-known)
+  if (url.pathname.indexOf('/api/') === 0 || url.pathname.indexOf('/.well-known/') === 0) return;
 
   // Navigasi halaman: Network-First agar update HTML selalu terbaru, fallback ke cache/offline page
   if (req.mode === 'navigate') {
@@ -102,6 +103,64 @@ self.addEventListener('fetch', function (event) {
         });
 
       return cached || networkPromise;
+    })
+  );
+});
+
+// Background Sync: segarkan shell aplikasi saat koneksi kembali normal
+self.addEventListener('sync', function (event) {
+  if (event.tag === 'sync-katalog-refresh') {
+    event.waitUntil(
+      caches.open(CACHE_NAME).then(function (cache) {
+        return cache.addAll(APP_SHELL);
+      }).catch(function () {})
+    );
+  }
+});
+
+// Periodic Background Sync: perbarui aset shell berkala
+self.addEventListener('periodicsync', function (event) {
+  if (event.tag === 'refresh-katalog-periodic') {
+    event.waitUntil(
+      caches.open(CACHE_NAME).then(function (cache) {
+        return cache.addAll(APP_SHELL);
+      }).catch(function () {})
+    );
+  }
+});
+
+// Push Notification handler (pasif, tidak memaksa izin notifikasi di frontend)
+self.addEventListener('push', function (event) {
+  var title = 'Atelier Katalog';
+  var body = 'Ada pembaruan koleksi produk terbaru.';
+  if (event.data) {
+    try {
+      var parsed = event.data.json();
+      if (parsed && parsed.title) title = String(parsed.title);
+      if (parsed && parsed.body) body = String(parsed.body);
+    } catch (_) {
+      body = event.data.text() || body;
+    }
+  }
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body: body,
+      icon: '/pwa/icon-192.png',
+      badge: '/pwa/icon-192.png',
+      data: { url: '/' }
+    })
+  );
+});
+
+self.addEventListener('notificationclick', function (event) {
+  event.notification.close();
+  var targetUrl = (event.notification && event.notification.data && event.notification.data.url) || '/';
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (clientList) {
+      for (var i = 0; i < clientList.length; i++) {
+        if ('focus' in clientList[i]) return clientList[i].focus();
+      }
+      if (self.clients.openWindow) return self.clients.openWindow(targetUrl);
     })
   );
 });
